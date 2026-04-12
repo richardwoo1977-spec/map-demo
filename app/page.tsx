@@ -155,6 +155,14 @@ export default function Home() {
     );
   }
 
+  // --- 추가: 에러 발생 시 입력 필드 하이라이트 및 포커스 관리 ---
+  // (첨부 이미지에서 입력 필드가 빨간 테두리로 강조된 UX 반영)
+  const inputError = !!error && (
+    error.includes("테스크 ID") ||
+    error.includes("입력하신") ||
+    error.includes("올바른 ID")
+  );
+
   return (
     <AppShell>
       <PageHeader
@@ -169,8 +177,16 @@ export default function Home() {
             value={taskId}
             onChange={(e) => setTaskId(e.target.value)}
             autoFocus
-            style={{ minWidth: 220, flex: "1 1 0" }}
+            style={{
+              minWidth: 220,
+              flex: "1 1 0",
+              borderColor: inputError ? "var(--status_error, #dc3545)" : undefined,
+              boxShadow: inputError ? "0 0 0 2px rgba(220,53,69,0.15)" : undefined,
+              background: inputError ? "#fff5f5" : undefined,
+              transition: "box-shadow 0.2s, border-color 0.2s, background 0.2s",
+            }}
             disabled={analysisLoading || retryLoading}
+            aria-invalid={inputError}
           />
           <PrimaryButton
             onClick={handleAnalyze}
@@ -192,6 +208,8 @@ export default function Home() {
               marginTop: 8,
               fontWeight: 600,
               fontSize: 15,
+              border: "1px solid var(--status_error, #dc3545)",
+              boxShadow: "0 2px 8px rgba(220,53,69,0.07)",
             }}
           >
             {error}
@@ -256,6 +274,8 @@ export default function Home() {
               marginTop: 16,
               fontWeight: 600,
               fontSize: 15,
+              border: retryStatus.type === "error" ? "1px solid var(--status_error, #dc3545)" : undefined,
+              boxShadow: retryStatus.type === "error" ? "0 2px 8px rgba(220,53,69,0.07)" : undefined,
             }}
           >
             {retryStatus.message}
