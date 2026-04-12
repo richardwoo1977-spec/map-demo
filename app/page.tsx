@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   AppShell,
   PageHeader,
@@ -26,6 +26,16 @@ export default function Home() {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [retryStatus, setRetryStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // 입력 필드 ref (포커스 제어)
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // 에러 발생 시 입력 필드 포커스
+  useEffect(() => {
+    if (error && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [error]);
 
   // Simulated API calls (placeholders)
   async function analyzeFailure(taskId: string): Promise<AnalysisResult> {
@@ -163,6 +173,13 @@ export default function Home() {
     error.includes("올바른 ID")
   );
 
+  // --- 추가: 엔터 키로 분석 실행 (접근성/데스크탑 UX) ---
+  function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter" && !analysisLoading && !retryLoading) {
+      handleAnalyze();
+    }
+  }
+
   return (
     <AppShell>
       <PageHeader
@@ -170,13 +187,25 @@ export default function Home() {
         description="테스크 실패 원인을 분석하고, 분석 결과를 바탕으로 재시도할 수 있습니다."
       />
       <ServiceCard>
-        <div style={{ display: "flex", gap: 16, alignItems: "flex-end", marginBottom: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 16,
+            alignItems: "flex-end",
+            marginBottom: 12,
+            maxWidth: 520,
+            marginLeft: "auto",
+            marginRight: "auto",
+          }}
+        >
           <TextInput
             label="테스크 ID"
             placeholder="실패한 테스크의 ID를 입력하세요"
             value={taskId}
             onChange={(e) => setTaskId(e.target.value)}
+            onKeyDown={handleInputKeyDown}
             autoFocus
+            ref={inputRef}
             style={{
               minWidth: 220,
               flex: "1 1 0",
@@ -210,6 +239,9 @@ export default function Home() {
               fontSize: 15,
               border: "1px solid var(--status_error, #dc3545)",
               boxShadow: "0 2px 8px rgba(220,53,69,0.07)",
+              maxWidth: 520,
+              marginLeft: "auto",
+              marginRight: "auto",
             }}
           >
             {error}
@@ -217,7 +249,7 @@ export default function Home() {
         )}
 
         {analysisResult && (
-          <section style={{ marginTop: 24 }}>
+          <section style={{ marginTop: 24, maxWidth: 600, marginLeft: "auto", marginRight: "auto" }}>
             <div
               style={{
                 background: "var(--surface_secondary, #e9ecef)",
@@ -276,6 +308,9 @@ export default function Home() {
               fontSize: 15,
               border: retryStatus.type === "error" ? "1px solid var(--status_error, #dc3545)" : undefined,
               boxShadow: retryStatus.type === "error" ? "0 2px 8px rgba(220,53,69,0.07)" : undefined,
+              maxWidth: 520,
+              marginLeft: "auto",
+              marginRight: "auto",
             }}
           >
             {retryStatus.message}
