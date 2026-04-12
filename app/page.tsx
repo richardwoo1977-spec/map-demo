@@ -19,12 +19,10 @@ export default function Home() {
 
   // Simulated API calls (placeholders)
   async function analyzeFailure(taskId: string) {
-    // Simulate fetching failure log for the task
-    // In real app, call API endpoint here
     if (!taskId) {
       throw new Error("유효한 테스크 ID를 입력하세요.");
     }
-    // Dummy data for demonstration
+    // 예제 실패 원인 데이터 (실제 API 연동 필요)
     return {
       failureReason: "네트워크 연결 오류",
       timestamp: new Date().toISOString(),
@@ -32,15 +30,14 @@ export default function Home() {
   }
 
   async function retryTask(taskId: string) {
-    // Simulate retrying the task
     if (!taskId) {
       throw new Error("유효한 테스크 ID를 입력하세요.");
     }
-    // Dummy response
+    // 재시도 성공 메시지 또는 실패 시 예외 발생
     return "재시도가 성공적으로 완료되었습니다.";
   }
 
-  // Handlers
+  // 핸들러
   async function handleAnalyze() {
     setError(null);
     setFailureReason(null);
