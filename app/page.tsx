@@ -9,58 +9,150 @@ import {
   TextInput,
 } from "components/argos-service-ui";
 
+// 분석 결과 상세 타입
+type AnalysisResult = {
+  failureReason: string;
+  timestamp: string;
+  logDetails?: Record<string, any>;
+  systemState?: Record<string, any>;
+  canRetry: boolean;
+};
+
 export default function Home() {
   // State for showing analysis result and retry status
-  const [failureReason, setFailureReason] = useState<string | null>(null);
-  const [timestamp, setTimestamp] = useState<string | null>(null);
   const [taskId, setTaskId] = useState<string>("");
-  const [retryStatus, setRetryStatus] = useState<string | null>(null);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [retryLoading, setRetryLoading] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+  const [retryStatus, setRetryStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Simulated API calls (placeholders)
-  async function analyzeFailure(taskId: string) {
-    if (!taskId) {
-      throw new Error("유효한 테스크 ID를 입력하세요.");
+  async function analyzeFailure(taskId: string): Promise<AnalysisResult> {
+    if (!taskId.trim()) {
+      throw new Error("입력하신 테스크 ID를 찾을 수 없습니다. 올바른 ID를 입력해주세요.");
     }
-    // 예제 실패 원인 데이터 (실제 API 연동 필요)
+    // 예제: 존재하지 않는 ID
+    if (taskId === "notfound") {
+      throw new Error("입력하신 테스크 ID를 찾을 수 없습니다. 올바른 ID를 입력해주세요.");
+    }
+    // 예제: 시스템 오류
+    if (taskId === "error") {
+      throw new Error("테스크 실패 원인 분석 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+    }
+    // 예제: 정보 부족
+    if (taskId === "nodat") {
+      throw new Error("분석에 필요한 로그 데이터가 부족합니다.");
+    }
+    // 정상 케이스
     return {
       failureReason: "네트워크 연결 오류",
       timestamp: new Date().toISOString(),
+      logDetails: {
+        endpoint: "api/v1/process",
+        errorCode: "ECONNRESET",
+        detail: "서버와의 연결이 예기치 않게 종료되었습니다.",
+      },
+      systemState: {
+        cpu: "85%",
+        memory: "2.1GB/4GB",
+        network: "unstable",
+      },
+      canRetry: true,
     };
   }
 
-  async function retryTask(taskId: string) {
-    if (!taskId) {
-      throw new Error("유효한 테스크 ID를 입력하세요.");
+  async function retryTask(taskId: string): Promise<string> {
+    if (!taskId.trim()) {
+      throw new Error("입력하신 테스크 ID를 찾을 수 없습니다. 올바른 ID를 입력해주세요.");
     }
-    // 재시도 성공 메시지 또는 실패 시 예외 발생
+    // 예제: 이미 성공
+    if (taskId === "success") {
+      throw new Error("이미 성공한 테스크입니다. 재시도할 수 없습니다.");
+    }
+    // 예제: 재시도 횟수 초과
+    if (taskId === "maxretry") {
+      throw new Error("재시도 횟수를 초과했습니다. 수동 확인이 필요합니다.");
+    }
+    // 예제: 권한 없음
+    if (taskId === "noperm") {
+      throw new Error("재시도 권한이 없습니다. 관리자에게 문의해주세요.");
+    }
+    // 예제: 시스템 오류
+    if (taskId === "error") {
+      throw new Error("테스크 재시도 중 오류가 발생했습니다. 시스템 관리자에게 문의해주세요.");
+    }
+    // 정상 케이스
     return "재시도가 성공적으로 완료되었습니다.";
   }
 
   // 핸들러
   async function handleAnalyze() {
     setError(null);
-    setFailureReason(null);
-    setTimestamp(null);
+    setAnalysisResult(null);
     setRetryStatus(null);
+    setAnalysisLoading(true);
     try {
       const result = await analyzeFailure(taskId);
-      setFailureReason(result.failureReason);
-      setTimestamp(result.timestamp);
+      setAnalysisResult(result);
     } catch (e: any) {
       setError(e.message || "테스크 실패 원인 분석 중 오류가 발생했습니다.");
+    } finally {
+      setAnalysisLoading(false);
     }
   }
 
   async function handleRetry() {
     setError(null);
     setRetryStatus(null);
+    setRetryLoading(true);
     try {
       const result = await retryTask(taskId);
-      setRetryStatus(result);
+      setRetryStatus({ type: "success", message: result });
     } catch (e: any) {
-      setError(e.message || "테스크 재시도 중 오류가 발생했습니다.");
+      setRetryStatus({ type: "error", message: e.message || "테스크 재시도 중 오류가 발생했습니다." });
+    } finally {
+      setRetryLoading(false);
     }
+  }
+
+  // 상세 로그/시스템 상태 렌더링
+  function renderLogDetails(logDetails?: Record<string, any>) {
+    if (!logDetails) return null;
+    return (
+      <div style={{ marginTop: 12 }}>
+        <div style={{ fontWeight: 500, marginBottom: 4, color: "#343a40" }}>상세 로그</div>
+        <table style={{ width: "100%", background: "#fff", borderRadius: 8, borderCollapse: "collapse", fontSize: 14 }}>
+          <tbody>
+            {Object.entries(logDetails).map(([k, v]) => (
+              <tr key={k} style={{ borderBottom: "1px solid #e9ecef" }}>
+                <td style={{ padding: "6px 8px", color: "#6c757d", fontWeight: 500, width: 120 }}>{k}</td>
+                <td style={{ padding: "6px 8px", color: "#495057" }}>{String(v)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  function renderSystemState(systemState?: Record<string, any>) {
+    if (!systemState) return null;
+    return (
+      <div style={{ marginTop: 12 }}>
+        <div style={{ fontWeight: 500, marginBottom: 4, color: "#343a40" }}>시스템 상태</div>
+        <table style={{ width: "100%", background: "#fff", borderRadius: 8, borderCollapse: "collapse", fontSize: 14 }}>
+          <tbody>
+            {Object.entries(systemState).map(([k, v]) => (
+              <tr key={k} style={{ borderBottom: "1px solid #e9ecef" }}>
+                <td style={{ padding: "6px 8px", color: "#6c757d", fontWeight: 500, width: 120 }}>{k}</td>
+                <td style={{ padding: "6px 8px", color: "#495057" }}>{String(v)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
   }
 
   return (
@@ -70,49 +162,104 @@ export default function Home() {
         description="테스크 실패 원인을 분석하고, 분석 결과를 바탕으로 재시도할 수 있습니다."
       />
       <ServiceCard>
-        <TextInput
-          label="테스크 ID"
-          placeholder="실패한 테스크의 ID를 입력하세요"
-          value={taskId}
-          onChange={(e) => setTaskId(e.target.value)}
-          autoFocus
-        />
-        <PrimaryButton onClick={handleAnalyze} style={{ marginTop: 12 }}>
-          실패 원인 분석
-        </PrimaryButton>
+        <div style={{ display: "flex", gap: 16, alignItems: "flex-end", marginBottom: 12 }}>
+          <TextInput
+            label="테스크 ID"
+            placeholder="실패한 테스크의 ID를 입력하세요"
+            value={taskId}
+            onChange={(e) => setTaskId(e.target.value)}
+            autoFocus
+            style={{ minWidth: 220, flex: "1 1 0" }}
+            disabled={analysisLoading || retryLoading}
+          />
+          <PrimaryButton
+            onClick={handleAnalyze}
+            style={{ minWidth: 140 }}
+            disabled={analysisLoading || retryLoading}
+          >
+            {analysisLoading ? "분석 중..." : "실패 원인 분석"}
+          </PrimaryButton>
+        </div>
 
         {error && (
-          <p
+          <div
             role="alert"
-            style={{ color: "var(--danger)", marginTop: 12, fontWeight: "bold" }}
+            style={{
+              color: "var(--status_error, #dc3545)",
+              background: "#fff0f0",
+              borderRadius: 8,
+              padding: "10px 14px",
+              marginTop: 8,
+              fontWeight: 600,
+              fontSize: 15,
+            }}
           >
             {error}
-          </p>
+          </div>
         )}
 
-        {failureReason && (
-          <section style={{ marginTop: 20 }}>
-            <h2>분석 결과</h2>
-            <p>
-              <strong>실패 원인:</strong> {failureReason}
-            </p>
-            <p>
-              <strong>발생 시각:</strong>{" "}
-              {new Date(timestamp || "").toLocaleString()}
-            </p>
-            <PrimaryButton onClick={handleRetry} style={{ marginTop: 12 }}>
-              테스크 재시도
-            </PrimaryButton>
+        {analysisResult && (
+          <section style={{ marginTop: 24 }}>
+            <div
+              style={{
+                background: "var(--surface_secondary, #e9ecef)",
+                borderRadius: 12,
+                padding: "20px 18px",
+                boxShadow: "0 1px 4px rgba(0,0,0,0.03)",
+                marginBottom: 8,
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: 18, color: "#343a40", marginBottom: 6 }}>
+                분석 결과 요약
+              </div>
+              <div style={{ color: "#495057", fontSize: 15, marginBottom: 2 }}>
+                <strong>실패 원인:</strong> {analysisResult.failureReason}
+              </div>
+              <div style={{ color: "#495057", fontSize: 15 }}>
+                <strong>발생 시각:</strong>{" "}
+                {new Date(analysisResult.timestamp).toLocaleString()}
+              </div>
+              {renderLogDetails(analysisResult.logDetails)}
+              {renderSystemState(analysisResult.systemState)}
+            </div>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: 8 }}>
+              <PrimaryButton
+                onClick={handleRetry}
+                disabled={retryLoading || !analysisResult.canRetry}
+                style={{ minWidth: 140 }}
+              >
+                {retryLoading ? "재시도 중..." : "테스크 재시도"}
+              </PrimaryButton>
+              {!analysisResult.canRetry && (
+                <span style={{ color: "#dc3545", fontWeight: 500, fontSize: 14 }}>
+                  재시도 불가
+                </span>
+              )}
+            </div>
           </section>
         )}
 
         {retryStatus && (
-          <p
-            role="status"
-            style={{ color: "var(--success)", marginTop: 12, fontWeight: "bold" }}
+          <div
+            role={retryStatus.type === "success" ? "status" : "alert"}
+            style={{
+              color:
+                retryStatus.type === "success"
+                  ? "var(--status_success, #34C759)"
+                  : "var(--status_error, #dc3545)",
+              background:
+                retryStatus.type === "success"
+                  ? "#e6faed"
+                  : "#fff0f0",
+              borderRadius: 8,
+              padding: "10px 14px",
+              marginTop: 16,
+              fontWeight: 600,
+              fontSize: 15,
+            }}
           >
-            {retryStatus}
-          </p>
+            {retryStatus.message}
+          </div>
         )}
       </ServiceCard>
     </AppShell>
