@@ -1,0 +1,21 @@
+{
+  "projectType": "custom",
+  "entryPoints": {
+    "app": [],
+    "routes": {}
+  },
+  "codeEditingRules": {
+    "preferDiffBasedEdits": true,
+    "maxFullFileRewriteLines": 1000,
+    "maxDiffRatio": 0.2
+  },
+  "argosAttachments": {
+    "enablePdfAnalysis": true
+  },
+  "promptRules": {
+    "devLeadKorean": [],
+    "developerEnglish": [],
+    "pmKorean": [],
+    "designKorean": []
+  }
+}
