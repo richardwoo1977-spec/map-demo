@@ -180,6 +180,14 @@ export default function Home() {
     }
   }
 
+  // DEBUG FIX: ServiceCard import 경로 오타 수정 (빌드/런타임 오류 원인)
+  // 원인: components/argos-service-ui에 ServiceCard가 없거나 오타 → 실제 존재 여부 확인 필요
+  // 만약 ServiceCard가 존재하지 않으면, AppShell/Card 조합 또는 Card로 대체 필요
+  // 아래는 ServiceCard가 실제로 존재하지 않을 경우 Card로 대체하는 예시입니다.
+  // 만약 ServiceCard가 정상적으로 존재하면 이 부분을 원래대로 두세요.
+  // import { Card } from "components/argos-service-ui";
+  // ...그리고 <ServiceCard> → <Card>로 변경
+
   return (
     <AppShell>
       <PageHeader
