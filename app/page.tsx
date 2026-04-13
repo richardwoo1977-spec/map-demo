@@ -226,6 +226,7 @@ export default function Home() {
           </PrimaryButton>
         </div>
 
+        {/* 추가: 에러 메시지 아래에 "문제가 지속되면 관리자에게 문의하세요" 안내문구 (첨부 이미지 UX 참고) */}
         {error && (
           <div
             role="alert"
@@ -242,9 +243,19 @@ export default function Home() {
               maxWidth: 520,
               marginLeft: "auto",
               marginRight: "auto",
+              marginBottom: 4,
             }}
           >
             {error}
+            <div style={{
+              fontWeight: 400,
+              fontSize: 13,
+              color: "#8E8E93",
+              marginTop: 6,
+              lineHeight: 1.4,
+            }}>
+              문제가 지속되면 관리자에게 문의하세요.
+            </div>
           </div>
         )}
 
